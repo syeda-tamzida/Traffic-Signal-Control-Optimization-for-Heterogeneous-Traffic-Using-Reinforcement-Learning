@@ -4,6 +4,9 @@ Can deep reinforcement learning control a real intersection where **rickshaws, C
 
 The experiments are built on the [RESCO benchmark](https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/hash/f0935e4cd5920aa6c7c996a5ee53a70f-Abstract-round1.html) (Ault & Sharon, NeurIPS 2021). This repository adds the Tigerpass scenario, its signal definition and the experiment configuration.
 
+<p align="center"><img src="figures/tigerpass_fixed_vs_rl.gif" width="100%" alt="Side-by-side animation of the Tigerpass intersection under the fixed-time plan and a reinforcement-learning controller"></p>
+<p align="center"><em>The same traffic under the fixed-time plan (left) and a reinforcement-learning controller (right), simulated minutes 5–17. Vehicles are drawn to scale and coloured by type; stop lines show the signal. <a href="figures/tigerpass_fixed_vs_rl.mp4">MP4</a> · <a href="#video-fixed-time-vs-reinforcement-learning">how it was made</a></em></p>
+
 <p align="center"><img src="figures/sumo_plotting.png" width="65%" alt="Tigerpass network in SUMO (a) and turning-movement demand (b)"></p>
 
 ## Key results
@@ -44,6 +47,36 @@ The scenario is also available as a standalone, pip-installable package for [sum
 
 Both learning agents use a learning rate of 1e-3, batch size 32, discount 0.99, a replay buffer of 20,000, target updates every 500 steps and ε decaying from 1.0 to 0 over 80% of training. Full settings are in [`src/config/agent.yaml`](src/config/agent.yaml).
 
+## Video: fixed-time vs reinforcement learning
+
+The trained RESCO models were not saved, so the controller in the video was re-trained for it with a small, self-contained script in [`video/`](video). It follows the IDQN setup in [`src/config/agent.yaml`](src/config/agent.yaml):
+- the same decision step (5 s), 4 green phases and 3 s yellow on a switch;
+- a lane state of stopped vehicles, approaching vehicles and accumulated waiting time, plus the current phase;
+- a negative-waiting-time reward;
+- the same network (3 × 64), learning rate, batch size, discount, buffer and target updates;
+- 150 one-hour training episodes.
+
+It is written in NumPy and runs SUMO through libsumo, so it needs no RESCO, PyTorch or GPU. Training takes about 4 minutes on a laptop CPU.
+
+On 5 random seeds not used in training (one simulated hour each), the re-trained controller compares with the fixed-time plan as follows:
+
+| | Fixed time | Re-trained DQN | Change |
+|---|---|---|---|
+| Waiting time per vehicle | 228 s | 166 s | −27% |
+| Vehicles stopped (average) | 92 | 73 | −20% |
+| Vehicles that finished their trip | 1,272 | 1,498 | +18% |
+
+These gains are smaller than those of the RESCO IDQN in the results above (−44% waiting time). The re-trained controller is a simpler implementation, trained once, and the run uses SUMO 1.28 rather than 1.23. The paper's results come from RESCO; this controller exists only to illustrate them in the video.
+
+```bash
+pip install eclipse-sumo libsumo sumolib numpy pandas matplotlib
+cd video
+python train.py 150      # trains and saves idqn_tigerpass.npz (already included)
+python evaluate.py       # fixed time vs DQN on seeds 1000-1004 -> eval.csv
+python record.py         # records both runs on seed 1000
+python render.py 300 1020 ../figures/tigerpass_fixed_vs_rl.mp4
+```
+
 ## Repository structure
 
 ```
@@ -52,7 +85,8 @@ src/config/signal.yaml        Tigerpass signal phases, lane sets and fixed-time 
 src/config/agent.yaml         IDQN, MPLight and fixed-time settings
 src/config/config.yaml        Experiment settings (episodes, step length, yellow time…)
 src/agents, src/mdp_options   RESCO agents, states and rewards used in the experiments
-figures/                      Network figure and learning curves
+figures/                      Network figure, learning curves and the comparison video
+video/                        Self-contained DQN re-training, evaluation and video rendering
 ```
 
 ## Running the experiments
