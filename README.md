@@ -56,7 +56,7 @@ The trained RESCO models were not saved, so the controller in the video was re-t
 - the same network (3 × 64), learning rate, batch size, discount, buffer and target updates;
 - 150 one-hour training episodes.
 
-It is written in NumPy and runs SUMO through libsumo, so it needs no RESCO, PyTorch or GPU. Training takes about 4 minutes on a laptop CPU.
+It is written in NumPy and runs SUMO through libsumo, so it needs no RESCO, PyTorch or GPU. Training took about 4 minutes on two CPU cores.
 
 On 5 random seeds not used in training (one simulated hour each), the re-trained controller compares with the fixed-time plan as follows:
 
